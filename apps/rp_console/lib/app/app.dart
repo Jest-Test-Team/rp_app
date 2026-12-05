@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import '../features/devices/home.dart';
 import '../features/devices/vpn_gate.dart';
 import 'app_state.dart';
+import 'metal.dart';
 import 'strings.dart';
 
 class RpApp extends StatelessWidget {
@@ -13,18 +14,16 @@ class RpApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    ThemeData theme(Brightness b) => ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0F766E), brightness: b),
-      useMaterial3: true,
-      inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder()),
-    );
+    final theme = metalTheme();
     return ListenableBuilder(
       listenable: state,
       builder: (context, _) => MaterialApp(
-        title: 'RP Security',
+        title: 'extreme-metal-level safeguard',
         debugShowCheckedModeBanner: false,
-        theme: theme(Brightness.light),
-        darkTheme: theme(Brightness.dark),
+        theme: theme,
+        darkTheme: theme,
+        themeMode: ThemeMode.dark,
+        builder: (context, child) => MetalBackdrop(child: child ?? const SizedBox()),
         // An explicit locale (tests) wins; otherwise the user's choice, else the system's.
         locale: locale ?? state.locale,
         supportedLocales: supportedLocales,

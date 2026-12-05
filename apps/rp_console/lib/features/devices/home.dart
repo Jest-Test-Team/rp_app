@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/app_state.dart';
+import '../../app/metal.dart';
 import '../../app/strings.dart';
 import '../../core/storage/vault.dart';
 import '../../widgets/language.dart';
@@ -30,7 +31,7 @@ class HomeScreen extends StatelessWidget {
       listenable: app,
       builder: (context, _) => Scaffold(
         appBar: AppBar(
-          title: Text(s('app.title')),
+          title: FlameTitle(s('app.title')),
           actions: [LanguageButton(app: app)],
         ),
         floatingActionButton: app.devices.isEmpty
@@ -50,7 +51,12 @@ class HomeScreen extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.shield_outlined, size: 64),
+                      Forge(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(28),
+                          child: Image.asset('assets/icon/app_icon.png', width: 132, height: 132),
+                        ),
+                      ),
                       const SizedBox(height: 16),
                       Text(s('home.empty.title'), style: Theme.of(context).textTheme.headlineSmall),
                       const SizedBox(height: 8),
@@ -68,16 +74,19 @@ class HomeScreen extends StatelessWidget {
               )
             : ListView(
                 children: [
-                  for (final d in app.devices)
-                    Card(
-                      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                      child: ListTile(
-                        key: Key('device-${d.key}'),
-                        leading: Icon(d.profile.isEmpty ? Icons.router_outlined : Icons.vpn_lock),
-                        title: Text(d.name),
-                        subtitle: Text('${d.host}:${d.port}'),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => _open(context, d),
+                  for (final (i, d) in app.devices.indexed)
+                    Forge(
+                      delay: i,
+                      child: Card(
+                        margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                        child: ListTile(
+                          key: Key('device-${d.key}'),
+                          leading: Icon(d.profile.isEmpty ? Icons.router_outlined : Icons.vpn_lock),
+                          title: Text(d.name),
+                          subtitle: Text('${d.host}:${d.port}'),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => _open(context, d),
+                        ),
                       ),
                     ),
                 ],

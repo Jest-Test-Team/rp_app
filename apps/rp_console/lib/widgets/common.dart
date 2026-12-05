@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../app/metal.dart';
 import '../app/strings.dart';
 import '../core/api/models.dart';
 import '../core/api/transport.dart';
@@ -92,21 +93,18 @@ class Section extends StatelessWidget {
   final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+  Widget build(BuildContext context) => Forge(
+    child: Card(
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
-              ?trailing,
-            ],
+          SteelPlate(title: title, trailing: trailing),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
           ),
-          const SizedBox(height: 8),
-          ...children,
         ],
       ),
     ),
@@ -125,8 +123,9 @@ class StatTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: warn ? cs.errorContainer : cs.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
+        color: warn ? cs.errorContainer : null,
+        gradient: warn ? null : Metal.brushed,
+        border: Border(left: BorderSide(color: warn ? Metal.blood : Metal.ember, width: 3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

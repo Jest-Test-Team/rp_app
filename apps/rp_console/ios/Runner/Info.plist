@@ -5,9 +5,9 @@
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Bluetooth reaches your hardware approval key to confirm changes to the gateway.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>RP Security finds and manages your Raspberry Pi on the local network.</string>
+	<string>extreme-metal-level safeguard finds and manages your Raspberry Pi on the local network.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>RP Security scans the pairing QR code of your Raspberry Pi. Nothing is recorded.</string>
+	<string>extreme-metal-level safeguard scans the pairing QR code of your Raspberry Pi. Nothing is recorded.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_rp-security._tcp</string>
@@ -17,7 +17,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>RP Security</string>
+	<string>extreme-metal-level safeguard</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

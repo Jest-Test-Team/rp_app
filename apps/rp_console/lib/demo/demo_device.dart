@@ -107,7 +107,7 @@ class FakeDevice implements Transport {
       'chip': 'esp32',
       'firmware': '0.2.0',
       'profile': 'approver',
-      'supported': ['approver', 'oob', 'honeypot', 'csi'],
+      'supported': ['approver', 'oob', 'honeypot', 'sentry', 'csi'],
       'key_id': '4f186fe903930e9a',
       'enrolled_as': 'backup',
       'last_boot': 'boot reason=SysBrownOut (supply voltage dropped: use a powered hub)',
@@ -116,13 +116,84 @@ class FakeDevice implements Transport {
     },
   ];
   List<Map<String, Object?>> boardLogs = [
-    {'ts': 1795789304, 'port': '/dev/rp-approver-backup', 'level': 'error', 'source': 'board',
-     'text': 'boot reason=SysBrownOut (supply voltage dropped: use a powered hub)'},
-    {'ts': 1795789300, 'port': '/dev/rp-approver', 'level': 'info', 'source': 'board',
-     'text': 'running profile=approver firmware=0.2.0'},
-    {'ts': 1795789299, 'port': '/dev/rp-approver', 'level': 'debug', 'source': 'raw',
-     'text': 'I (27) boot: chip revision: v0.2'},
+    {
+      'ts': 1795789304,
+      'port': '/dev/rp-approver-backup',
+      'level': 'error',
+      'source': 'board',
+      'text': 'boot reason=SysBrownOut (supply voltage dropped: use a powered hub)',
+    },
+    {
+      'ts': 1795789300,
+      'port': '/dev/rp-approver',
+      'level': 'info',
+      'source': 'board',
+      'text': 'running profile=approver firmware=0.2.0',
+    },
+    {
+      'ts': 1795789299,
+      'port': '/dev/rp-approver',
+      'level': 'debug',
+      'source': 'raw',
+      'text': 'I (27) boot: chip revision: v0.2',
+    },
   ];
+
+  /// The gateway's ARP neighbours and USB devices (inspect_arp_table / inspect_usb).
+  List<Map<String, Object?>> neighbors = [
+    {'ip': '192.168.1.1', 'mac': '3c:7c:3f:00:00:01', 'iface': 'eth0', 'state': 'reachable'},
+    {'ip': '192.168.1.23', 'mac': 'a4:83:e7:00:00:23', 'iface': 'eth0', 'state': 'reachable'},
+    {'ip': '10.77.0.12', 'mac': '50:02:91:00:00:12', 'iface': 'wlan0', 'state': 'reachable'},
+    {'ip': '192.168.1.99', 'mac': '00:00:00:00:00:00', 'iface': 'eth0', 'state': 'incomplete'},
+  ];
+  List<Map<String, Object?>> usbDevices = [
+    {
+      'bus_path': '1-1',
+      'vendor_id': '0424',
+      'product_id': '9514',
+      'manufacturer': null,
+      'product': null,
+      'speed_mbps': '480',
+    },
+    {
+      'bus_path': '1-1.1',
+      'vendor_id': '0424',
+      'product_id': 'ec00',
+      'manufacturer': null,
+      'product': null,
+      'speed_mbps': '480',
+    },
+    {
+      'bus_path': '1-1.2',
+      'vendor_id': '303a',
+      'product_id': '1001',
+      'manufacturer': 'Espressif',
+      'product': 'USB JTAG/serial debug unit',
+      'speed_mbps': '12',
+    },
+    {
+      'bus_path': '1-1.3',
+      'vendor_id': '1a86',
+      'product_id': '55d4',
+      'manufacturer': null,
+      'product': 'USB Single Serial',
+      'speed_mbps': '12',
+    },
+    {
+      'bus_path': 'usb1',
+      'vendor_id': '1d6b',
+      'product_id': '0002',
+      'manufacturer': 'Linux 6.12.25 dwc_otg_hcd',
+      'product': 'DWC OTG Controller',
+      'speed_mbps': '480',
+    },
+  ];
+
+  /// What `/v1/config` holds that the app reads (scan targets).
+  Map<String, Object?> device = {
+    'wan_if': 'eth0',
+    'lan_cidrs': ['192.168.1.0/24', 'fd00::/64'],
+  };
 
   /// False = an older release without /v1/boards (answers 404).
   bool boardsSupported = true;
@@ -329,6 +400,12 @@ class FakeDevice implements Transport {
         'alerts': healthAlerts,
       };
     }
+    if (p == '/v1/config') {
+      return {
+        'revision': revision,
+        'config': {...config, 'device': device},
+      };
+    }
     final mc = RegExp(r'^/v1/modules/(\w+)/config$').firstMatch(p);
     if (mc != null) {
       return {
@@ -392,7 +469,8 @@ class FakeDevice implements Transport {
     if (p == '/v1/actions/pending') return {'actions': actions, 'approver': approver};
     if (p == '/v1/ap/channel-advice') return {'advice': channelAdvice};
     if (p.startsWith('/v1/boards') && !boardsSupported) throw _err(404, 'not_found', 'no such endpoint');
-    if (p == '/v1/boards') return {'boards': boards, 'managed': true, 'approver_required': approver['required'] == true};
+    if (p == '/v1/boards')
+      return {'boards': boards, 'managed': true, 'approver_required': approver['required'] == true};
     if (p == '/v1/boards/logs') return {'entries': boardLogs};
     if (p == '/v1/mcp/tools') {
       return {
@@ -408,6 +486,30 @@ class FakeDevice implements Transport {
             'tier': 'read',
             'description': 'Devices on the networks',
             'input_schema': {'type': 'object', 'properties': {}, 'required': []},
+          },
+          {
+            'name': 'inspect_arp_table',
+            'tier': 'read',
+            'description': 'Raw IPv4 neighbour (ARP) table.',
+            'input_schema': {'type': 'object', 'properties': {}, 'required': []},
+          },
+          {
+            'name': 'inspect_usb',
+            'tier': 'read',
+            'description': 'USB devices attached to the gateway.',
+            'input_schema': {'type': 'object', 'properties': {}, 'required': []},
+          },
+          {
+            'name': 'scan_network',
+            'tier': 'active',
+            'description': 'Discover hosts in an allowed IPv4 network.',
+            'input_schema': {
+              'type': 'object',
+              'properties': {
+                'target': {'type': 'string', 'description': 'CIDR inside the allowed networks, e.g. 192.0.2.0/24'},
+              },
+              'required': ['target'],
+            },
           },
           {
             'name': 'query_dns_events',
@@ -582,10 +684,20 @@ class FakeDevice implements Transport {
     }
     if (method == 'POST' && p == '/v1/boards/profile') {
       _bound(op, 'set_board_profile');
-      final b = boards.firstWhere((b) => b['port'] == op['port'], orElse: () => throw _err(404, 'not_found', 'not a configured board port'));
-      if (!(b['supported'] as List).contains(op['profile'])) throw _err(400, 'unavailable', 'profile not supported on this board');
+      final b = boards.firstWhere(
+        (b) => b['port'] == op['port'],
+        orElse: () => throw _err(404, 'not_found', 'not a configured board port'),
+      );
+      if (!(b['supported'] as List).contains(op['profile']))
+        throw _err(400, 'unavailable', 'profile not supported on this board');
       b['profile'] = op['profile'];
-      boardLogs.insert(0, {'ts': 1795789400, 'port': b['port'], 'level': 'info', 'source': 'board', 'text': 'running profile=${op['profile']} firmware=0.2.0'});
+      boardLogs.insert(0, {
+        'ts': 1795789400,
+        'port': b['port'],
+        'level': 'info',
+        'source': 'board',
+        'text': 'running profile=${op['profile']} firmware=0.2.0',
+      });
       return {'port': b['port'], 'profile': op['profile'], 'restarting': true};
     }
     if (method == 'POST' && p == '/v1/mcp/clients') {
@@ -681,8 +793,22 @@ class FakeDevice implements Transport {
         });
         result = {'id': id, 'status': 'pending'};
       case 'scan_network':
-        result = {'scanned': 254, 'found': 3};
-      case 'get_flows' || 'get_audit_log' || 'inspect_arp_table' || 'inspect_usb':
+        final target = str(args['target']);
+        if (!target.startsWith('192.168.1.') && !target.startsWith('10.77.0.')) {
+          throw _err(403, 'forbidden', 'target $target is outside the allowed networks');
+        }
+        result = {
+          'target': target,
+          'hosts': [
+            for (final n in neighbors.where((n) => n['state'] == 'reachable'))
+              if (str(n['ip']).startsWith(target.substring(0, target.lastIndexOf('.')))) n,
+          ],
+        };
+      case 'inspect_arp_table':
+        result = {'neighbors': neighbors};
+      case 'inspect_usb':
+        result = {'devices': usbDevices};
+      case 'get_flows' || 'get_audit_log':
         result = {'entries': []};
       default:
         throw _err(400, 'invalid', "unknown tool '$name'");

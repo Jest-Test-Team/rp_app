@@ -15,9 +15,10 @@ import '../health/overview_page.dart';
 import '../mcp/mcp_page.dart';
 import '../settings/settings_page.dart';
 import '../vpn/vpn_page.dart';
+import '../wifi/wifi_watch_page.dart';
 import 'connection_help.dart';
 
-const _vpnTab = 4;
+const _vpnTab = 5; // overview, dns, ap, wifi radar, firewall, vpn
 
 /// What the first-visit VPN prompt offers, given the modes the device can run
 /// and the mode already configured (null = none). Empty = nothing to ask.
@@ -40,7 +41,7 @@ class DeviceScreen extends StatefulWidget {
 }
 
 class _DeviceScreenState extends State<DeviceScreen> with SingleTickerProviderStateMixin {
-  late final tabs = TabController(length: 7, vsync: this);
+  late final tabs = TabController(length: 8, vsync: this);
   String? suggestedMode;
   bool _asking = false;
 
@@ -103,6 +104,7 @@ class _DeviceScreenState extends State<DeviceScreen> with SingleTickerProviderSt
       (s('dev.overview'), Icons.dashboard_outlined),
       (s('dev.dns'), Icons.dns_outlined),
       (s('dev.ap'), Icons.wifi_tethering),
+      (s('dev.wifi'), Icons.radar),
       (s('dev.firewall'), Icons.local_fire_department_outlined),
       (s('dev.vpn'), Icons.vpn_lock_outlined),
       (s('dev.mcp'), Icons.smart_toy_outlined),
@@ -169,6 +171,7 @@ class _DeviceScreenState extends State<DeviceScreen> with SingleTickerProviderSt
               OverviewPage(client: client),
               DnsPage(client: client),
               ApPage(client: client),
+              WifiWatchPage(client: client),
               FirewallPage(client: client),
               VpnPage(
                 key: ValueKey('vpn-$suggestedMode'),
